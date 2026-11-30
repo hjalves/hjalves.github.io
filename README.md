@@ -9,6 +9,8 @@ served at https://hjalves.github.io/.
    <https://github.com/settings/personal-access-tokens/new>
    - Repository access: **All repositories**
    - Permissions: **Contents: Read-only** (Metadata: Read-only is added automatically)
+   - Optional: **Issues: Read-only**, to fill in the "Open issues" column
+     for private repos (otherwise shown as "—")
 2. **Secret**: in this repo, Settings → Secrets and variables → Actions →
    New repository secret, named `DASHBOARD_TOKEN`, holding the token.
 3. **Pages**: Settings → Pages → Build and deployment → Source: **GitHub Actions**.

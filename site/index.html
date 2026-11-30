@@ -131,7 +131,7 @@ const sortVal = (r, k) => ({
   lastCommit: r.lastCommit || "",
   release: r.release?.date || "",
   since: r.release?.commitsSince ?? -1,
-  openIssues: r.openIssues, stars: r.stars,
+  openIssues: r.openIssues ?? -1, stars: r.stars,
 }[k]);
 
 function row(r) {
@@ -148,7 +148,7 @@ function row(r) {
       ? `<div><a href="${esc(rel.url)}">${esc(rel.tag)}</a></div><div class="sub" title="${fmtDate(rel.date)}">${ago(rel.date)}</div>`
       : '<span class="none">—</span>'}</td>
     <td class="num">${since == null ? '<span class="none">—</span>' : since > 0 ? `<span class="pending">${since}</span>` : "0"}</td>
-    <td class="num">${r.openIssues || '<span class="none">0</span>'}</td>
+    <td class="num">${r.openIssues == null ? '<span class="none" title="Not readable with the token">—</span>' : r.openIssues || '<span class="none">0</span>'}</td>
     <td class="num">${r.stars || '<span class="none">0</span>'}</td>
   </tr>`;
 }
