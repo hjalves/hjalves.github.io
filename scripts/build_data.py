@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch all non-archived repos owned by the token's user and write site/data.json.
+"""Fetch all repos owned by the token's user and write site/data.json.
 
 Needs DASHBOARD_TOKEN: a fine-grained personal access token with access to
 "All repositories" and read-only "Contents" + "Metadata" permissions.
@@ -80,8 +80,6 @@ def main():
 
     out = []
     for r in repos:
-        if r["isArchived"]:
-            continue
         branch = r["defaultBranchRef"] or {}
         commit = branch.get("target") or {}
         rel = r["latestRelease"]
@@ -90,6 +88,7 @@ def main():
             "url": r["url"],
             "description": r["description"],
             "fork": r["isFork"],
+            "archived": r["isArchived"],
             "private": r["isPrivate"],
             "stars": r["stargazerCount"],
             "language": (r["primaryLanguage"] or {}).get("name"),

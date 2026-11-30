@@ -87,7 +87,7 @@
   <div class="controls">
     <input type="search" id="q" placeholder="Filter by name, language, description…">
     <select id="lang"><option value="">All languages</option></select>
-    <label class="toggle"><input type="checkbox" id="forks"> Show forks</label>
+    <label class="toggle"><input type="checkbox" id="forks" checked> Show forks</label>
     <label class="toggle"><input type="checkbox" id="priv" checked> Show private</label>
   </div>
   <div id="groups"></div>
@@ -97,6 +97,7 @@ const GROUPS = [
   { key: "active",  label: "Active",  rule: "commit in the last 6 months", open: true,  color: "var(--active)" },
   { key: "dormant", label: "Dormant", rule: "6 months – 2 years",          open: false, color: "var(--dormant)" },
   { key: "stale",   label: "Stale",   rule: "over 2 years: consider archiving", open: false, color: "var(--stale)" },
+  { key: "archived", label: "Archived", rule: "read-only on GitHub",       open: false, color: "var(--muted)" },
 ];
 const COLS = [
   { key: "name",     label: "Repository" },
@@ -122,6 +123,7 @@ const ago = iso => {
 };
 const fmtDate = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
 const groupOf = r => {
+  if (r.archived) return "archived";
   const d = r.lastCommit ? (Date.now() - new Date(r.lastCommit)) / DAY : Infinity;
   return d <= 183 ? "active" : d <= 730 ? "dormant" : "stale";
 };
@@ -185,8 +187,8 @@ function render() {
   const counts = Object.fromEntries(GROUPS.map(g => [g.key, list.filter(r => groupOf(r) === g.key).length]));
   const unreleased = list.filter(r => r.release?.commitsSince > 0).length;
   document.getElementById("stats").innerHTML = [
-    [list.length, "repositories"], [counts.active, "active"], [counts.dormant, "dormant"],
-    [counts.stale, "stale"], [unreleased, "with unreleased commits"],
+    [list.length - counts.archived, "repositories"], [counts.active, "active"], [counts.dormant, "dormant"],
+    [counts.stale, "stale"], [counts.archived, "archived"], [unreleased, "with unreleased commits"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
 }
 
@@ -204,7 +206,7 @@ fetch("data.json", { cache: "no-cache" })
   .then(d => {
     DATA = d.repos;
     document.getElementById("meta").innerHTML =
-      `<a href="https://github.com/${esc(d.user)}">@${esc(d.user)}</a> · ${DATA.length} non-archived repositories · updated ${ago(d.generatedAt)} (${esc(d.generatedAt.replace("T", " ").replace("+00:00", " UTC"))})`;
+      `<a href="https://github.com/${esc(d.user)}">@${esc(d.user)}</a> · ${DATA.filter(r => !r.archived).length} repositories, ${DATA.filter(r => r.archived).length} archived · updated ${ago(d.generatedAt)} (${esc(d.generatedAt.replace("T", " ").replace("+00:00", " UTC"))})`;
     const langs = [...new Set(DATA.map(r => r.language).filter(Boolean))].sort();
     document.getElementById("lang").insertAdjacentHTML("beforeend", langs.map(l => `<option>${esc(l)}</option>`).join(""));
     render();
