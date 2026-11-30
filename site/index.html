@@ -102,6 +102,7 @@ const COLS = [
   { key: "name",     label: "Repository" },
   { key: "language", label: "Language" },
   { key: "lastCommit", label: "Latest commit" },
+  { key: "commits",  label: "Commits", num: true },
   { key: "release",  label: "Latest release" },
   { key: "since",    label: "Commits since release", num: true },
   { key: "stars",    label: "Stars", num: true },
@@ -128,6 +129,7 @@ const sortVal = (r, k) => ({
   name: r.name.toLowerCase(),
   language: (r.language || "~").toLowerCase(),
   lastCommit: r.lastCommit || "",
+  commits: r.commits ?? -1,
   release: r.release?.date || "",
   since: r.release?.commitsSince ?? -1,
   stars: r.stars,
@@ -143,6 +145,7 @@ function row(r) {
     <td>${r.lastCommit
       ? `<div class="when" title="${fmtDate(r.lastCommit)}"><a href="${esc(r.lastCommitUrl)}">${ago(r.lastCommit)}</a></div><div class="sub" title="${esc(r.lastCommitMessage)}">${esc(r.lastCommitMessage)}</div>`
       : '<span class="none">empty</span>'}</td>
+    <td class="num">${r.commits == null ? '<span class="none">—</span>' : r.commits.toLocaleString("en-US")}</td>
     <td>${rel
       ? `<div><a href="${esc(rel.url)}">${esc(rel.tag)}</a></div><div class="sub" title="${fmtDate(rel.date)}">${ago(rel.date)}</div>`
       : '<span class="none">—</span>'}</td>

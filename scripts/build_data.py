@@ -29,7 +29,7 @@ query($cursor: String) {
         latestRelease { tagName publishedAt url }
         defaultBranchRef {
           name
-          target { ... on Commit { committedDate messageHeadline url } }
+          target { ... on Commit { committedDate messageHeadline url history { totalCount } } }
         }
       }
     }
@@ -97,6 +97,7 @@ def main():
             "lastCommit": commit.get("committedDate"),
             "lastCommitMessage": commit.get("messageHeadline"),
             "lastCommitUrl": commit.get("url"),
+            "commits": (commit.get("history") or {}).get("totalCount"),
             "release": rel and {
                 "tag": rel["tagName"],
                 "date": rel["publishedAt"],
