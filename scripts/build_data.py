@@ -26,7 +26,6 @@ query($cursor: String) {
       nodes {
         name url description isArchived isFork isPrivate pushedAt stargazerCount
         primaryLanguage { name color }
-        issues(states: OPEN) { totalCount }
         latestRelease { tagName publishedAt url }
         defaultBranchRef {
           name
@@ -49,14 +48,10 @@ def request(url, body=None):
 
 def graphql(variables):
     data = request(f"{API}/graphql", {"query": QUERY, "variables": variables})
-    errors = data.get("errors") or []
-    # Fields the token may not read (e.g. issues without the Issues permission)
-    # come back as null with a FORBIDDEN error; keep going with partial data.
-    fatal = [e for e in errors if e.get("type") != "FORBIDDEN"]
-    if fatal or not data.get("data"):
-        sys.exit(f"GraphQL errors: {errors}")
-    if errors:
-        print(f"Note: {len(errors)} field(s) not readable with this token; shown as empty.")
+    # Fail loudly: a field the token cannot read nulls out the whole repo
+    # node, which would otherwise silently drop repos from the page.
+    if "errors" in data:
+        sys.exit(f"GraphQL errors: {data['errors']}")
     return data["data"]
 
 
@@ -97,7 +92,6 @@ def main():
             "fork": r["isFork"],
             "private": r["isPrivate"],
             "stars": r["stargazerCount"],
-            "openIssues": (r["issues"] or {}).get("totalCount"),
             "language": (r["primaryLanguage"] or {}).get("name"),
             "languageColor": (r["primaryLanguage"] or {}).get("color"),
             "lastCommit": commit.get("committedDate"),
