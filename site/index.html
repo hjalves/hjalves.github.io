@@ -26,10 +26,10 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; margin-bottom: 20px; }
   h1 { font-size: 22px; margin: 0; }
   .meta { color: var(--muted); font-size: 13px; }
-  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; margin-bottom: 20px; }
   .stat {
     background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-    padding: 10px 14px; min-width: 110px;
+    padding: 10px 12px; min-width: 0;
   }
   .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   .stat span { color: var(--muted); font-size: 12px; }
@@ -188,7 +188,7 @@ function render() {
   const unreleased = list.filter(r => r.release?.commitsSince > 0).length;
   document.getElementById("stats").innerHTML = [
     [list.length - counts.archived, "repositories"], [counts.active, "active"], [counts.dormant, "dormant"],
-    [counts.stale, "stale"], [counts.archived, "archived"], [unreleased, "with unreleased commits"],
+    [counts.stale, "stale"], [counts.archived, "archived"], [unreleased, "unreleased commits"],
   ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
 }
 
