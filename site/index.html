@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Dashboard</title>
+<style>
+  :root {
+    --bg: #fafaf9; --surface: #ffffff; --text: #1c1917; --muted: #78716c;
+    --border: #e7e5e4; --accent: #2563eb; --row-hover: #f5f5f4;
+    --active: #15803d; --dormant: #b45309; --stale: #a8a29e; --warn-bg: #fef3c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0c0a09; --surface: #1c1917; --text: #e7e5e4; --muted: #a8a29e;
+      --border: #292524; --accent: #60a5fa; --row-hover: #292524;
+      --active: #4ade80; --dormant: #fbbf24; --stale: #78716c; --warn-bg: #422006;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; min-width: 110px;
+  }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; }
+  input[type=search], select {
+    font: inherit; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+  }
+  input[type=search] { min-width: 220px; flex: 1 1 220px; max-width: 360px; }
+  label.toggle { color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  details { margin-bottom: 18px; }
+  summary {
+    cursor: pointer; font-weight: 600; font-size: 15px; padding: 6px 0;
+    list-style-position: inside;
+  }
+  summary .count { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  summary .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .hint { color: var(--muted); font-size: 12px; font-weight: 400; margin-left: 8px; }
+  .wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 860px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--row-hover); }
+  th {
+    font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    cursor: pointer; user-select: none;
+  }
+  th[aria-sort=ascending]::after { content: " ▲"; }
+  th[aria-sort=descending]::after { content: " ▼"; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .name a { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 12px; margin-top: 2px; max-width: 320px; }
+  .tag {
+    display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0 6px; margin-left: 6px; vertical-align: 1px;
+  }
+  .lang { white-space: nowrap; }
+  .lang i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pending { background: var(--warn-bg); border-radius: 4px; padding: 0 5px; }
+  .none { color: var(--muted); }
+  .error { padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Projects</h1>
+    <div class="meta" id="meta">Loading…</div>
+  </header>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input type="search" id="q" placeholder="Filter by name, language, description…">
+    <select id="lang"><option value="">All languages</option></select>
+    <label class="toggle"><input type="checkbox" id="forks"> Show forks</label>
+    <label class="toggle"><input type="checkbox" id="priv" checked> Show private</label>
+  </div>
+  <div id="groups"></div>
+</main>
+<script>
+const GROUPS = [
+  { key: "active",  label: "Active",  rule: "commit in the last 6 months", open: true,  color: "var(--active)" },
+  { key: "dormant", label: "Dormant", rule: "6 months – 2 years",          open: false, color: "var(--dormant)" },
+  { key: "stale",   label: "Stale",   rule: "over 2 years: consider archiving", open: false, color: "var(--stale)" },
+];
+const COLS = [
+  { key: "name",     label: "Repository" },
+  { key: "language", label: "Language" },
+  { key: "lastCommit", label: "Latest commit" },
+  { key: "release",  label: "Latest release" },
+  { key: "since",    label: "Commits since release", num: true },
+  { key: "openIssues", label: "Open issues", num: true },
+  { key: "stars",    label: "Stars", num: true },
+];
+const DAY = 864e5;
+let DATA = [], sort = { key: "lastCommit", dir: -1 };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ago = iso => {
+  if (!iso) return "";
+  const d = (Date.now() - new Date(iso)) / DAY;
+  if (d < 1) return "today";
+  if (d < 2) return "yesterday";
+  if (d < 45) return `${Math.round(d)} days ago`;
+  if (d < 365) return `${Math.round(d / 30)} months ago`;
+  const y = d / 365; return `${y < 2 ? y.toFixed(1) : Math.round(y)} years ago`;
+};
+const fmtDate = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
+const groupOf = r => {
+  const d = r.lastCommit ? (Date.now() - new Date(r.lastCommit)) / DAY : Infinity;
+  return d <= 183 ? "active" : d <= 730 ? "dormant" : "stale";
+};
+const sortVal = (r, k) => ({
+  name: r.name.toLowerCase(),
+  language: (r.language || "~").toLowerCase(),
+  lastCommit: r.lastCommit || "",
+  release: r.release?.date || "",
+  since: r.release?.commitsSince ?? -1,
+  openIssues: r.openIssues, stars: r.stars,
+}[k]);
+
+function row(r) {
+  const rel = r.release;
+  const since = rel?.commitsSince;
+  return `<tr>
+    <td class="name"><a href="${esc(r.url)}">${esc(r.name)}</a>${r.private ? '<span class="tag">private</span>' : ""}${r.fork ? '<span class="tag">fork</span>' : ""}
+      ${r.description ? `<div class="desc">${esc(r.description)}</div>` : ""}</td>
+    <td class="lang">${r.language ? `<i style="background:${esc(r.languageColor || "#999")}"></i>${esc(r.language)}` : '<span class="none">—</span>'}</td>
+    <td>${r.lastCommit
+      ? `<div class="when" title="${fmtDate(r.lastCommit)}"><a href="${esc(r.lastCommitUrl)}">${ago(r.lastCommit)}</a></div><div class="sub" title="${esc(r.lastCommitMessage)}">${esc(r.lastCommitMessage)}</div>`
+      : '<span class="none">empty</span>'}</td>
+    <td>${rel
+      ? `<div><a href="${esc(rel.url)}">${esc(rel.tag)}</a></div><div class="sub" title="${fmtDate(rel.date)}">${ago(rel.date)}</div>`
+      : '<span class="none">—</span>'}</td>
+    <td class="num">${since == null ? '<span class="none">—</span>' : since > 0 ? `<span class="pending">${since}</span>` : "0"}</td>
+    <td class="num">${r.openIssues || '<span class="none">0</span>'}</td>
+    <td class="num">${r.stars || '<span class="none">0</span>'}</td>
+  </tr>`;
+}
+
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const lang = document.getElementById("lang").value;
+  const forks = document.getElementById("forks").checked;
+  const priv = document.getElementById("priv").checked;
+  const list = DATA.filter(r =>
+    (forks || !r.fork) && (priv || !r.private) && (!lang || r.language === lang) &&
+    (!q || [r.name, r.language, r.description].some(v => v && v.toLowerCase().includes(q))));
+  list.sort((a, b) => {
+    const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
+    return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+  });
+
+  const host = document.getElementById("groups");
+  const wasOpen = Object.fromEntries([...host.querySelectorAll("details")].map(d => [d.dataset.key, d.open]));
+  host.innerHTML = GROUPS.map(g => {
+    const rows = list.filter(r => groupOf(r) === g.key);
+    if (!rows.length) return "";
+    const open = wasOpen[g.key] ?? g.open;
+    return `<details data-key="${g.key}" ${open ? "open" : ""}>
+      <summary><span class="dot" style="background:${g.color}"></span>${g.label}<span class="count">${rows.length}</span><span class="hint">${g.rule}</span></summary>
+      <div class="wrap"><table>
+        <thead><tr>${COLS.map(c => `<th data-key="${c.key}" class="${c.num ? "num" : ""}" ${sort.key === c.key ? `aria-sort="${sort.dir > 0 ? "ascending" : "descending"}"` : ""}>${c.label}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(row).join("")}</tbody>
+      </table></div>
+    </details>`;
+  }).join("") || '<div class="error">No repositories match.</div>';
+
+  const counts = Object.fromEntries(GROUPS.map(g => [g.key, list.filter(r => groupOf(r) === g.key).length]));
+  const unreleased = list.filter(r => r.release?.commitsSince > 0).length;
+  document.getElementById("stats").innerHTML = [
+    [list.length, "repositories"], [counts.active, "active"], [counts.dormant, "dormant"],
+    [counts.stale, "stale"], [unreleased, "with unreleased commits"],
+  ].map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
+}
+
+document.addEventListener("click", e => {
+  const th = e.target.closest("th[data-key]");
+  if (!th) return;
+  const k = th.dataset.key;
+  sort = sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: ["name", "language"].includes(k) ? 1 : -1 };
+  render();
+});
+["q", "lang", "forks", "priv"].forEach(id => document.getElementById(id).addEventListener("input", render));
+
+fetch("data.json", { cache: "no-cache" })
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .then(d => {
+    DATA = d.repos;
+    document.getElementById("meta").innerHTML =
+      `<a href="https://github.com/${esc(d.user)}">@${esc(d.user)}</a> · ${DATA.length} non-archived repositories · updated ${ago(d.generatedAt)} (${esc(d.generatedAt.replace("T", " ").replace("+00:00", " UTC"))})`;
+    const langs = [...new Set(DATA.map(r => r.language).filter(Boolean))].sort();
+    document.getElementById("lang").insertAdjacentHTML("beforeend", langs.map(l => `<option>${esc(l)}</option>`).join(""));
+    render();
+  })
+  .catch(err => {
+    document.getElementById("meta").textContent = "";
+    document.getElementById("groups").innerHTML = `<div class="error">Could not load data.json (${esc(err.message)}).</div>`;
+  });
+</script>
+</body>
+</html>
