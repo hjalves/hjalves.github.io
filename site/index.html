@@ -94,9 +94,9 @@
 </main>
 <script>
 const GROUPS = [
-  { key: "active",  label: "Active",  rule: "commit in the last 6 months", open: true,  color: "var(--active)" },
-  { key: "dormant", label: "Dormant", rule: "6 months – 2 years",          open: false, color: "var(--dormant)" },
-  { key: "stale",   label: "Stale",   rule: "over 2 years: consider archiving", open: false, color: "var(--stale)" },
+  { key: "active",  label: "Active",  rule: "commit in the last month", open: true,  color: "var(--active)" },
+  { key: "dormant", label: "Dormant", rule: "1 – 3 months",                open: false, color: "var(--dormant)" },
+  { key: "stale",   label: "Stale",   rule: "over 3 months", open: false, color: "var(--stale)" },
   { key: "archived", label: "Archived", rule: "read-only on GitHub",       open: false, color: "var(--muted)" },
 ];
 const COLS = [
@@ -125,7 +125,7 @@ const fmtDate = iso => iso ? new Date(iso).toISOString().slice(0, 10) : "";
 const groupOf = r => {
   if (r.archived) return "archived";
   const d = r.lastCommit ? (Date.now() - new Date(r.lastCommit)) / DAY : Infinity;
-  return d <= 183 ? "active" : d <= 730 ? "dormant" : "stale";
+  return d <= 30 ? "active" : d <= 91 ? "dormant" : "stale";
 };
 const sortVal = (r, k) => ({
   name: r.name.toLowerCase(),
