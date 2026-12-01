@@ -1,6 +1,6 @@
 # Project dashboard
 
-A static overview of my GitHub repositories, rebuilt daily by GitHub Actions and
+A static overview of my GitHub repositories, rebuilt twice a day by GitHub Actions and
 served at https://hjalves.github.io/.
 
 ## Setup (once)
@@ -20,7 +20,7 @@ workflow starts failing with a 401.
 
 - `scripts/build_data.py`: queries the GitHub API and writes `site/data.json`
 - `site/index.html`: the dashboard page (no build step)
-- `.github/workflows/dashboard.yml`: daily build and deploy
+- `.github/workflows/dashboard.yml`: twice-daily build and deploy
 
 Note: the page is public, including the names, descriptions and latest commit
 messages of private repositories.

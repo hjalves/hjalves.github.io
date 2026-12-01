@@ -2,7 +2,7 @@ name: Build project dashboard
 
 on:
   schedule:
-    - cron: "17 4 * * *" # daily, 04:17 UTC
+    - cron: "17 4,16 * * *" # twice daily, 04:17 and 16:17 UTC
   workflow_dispatch:
   push:
     branches: [main]
