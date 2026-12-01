@@ -206,7 +206,7 @@ fetch("data.json", { cache: "no-cache" })
   .then(d => {
     DATA = d.repos;
     document.getElementById("meta").innerHTML =
-      `<a href="https://github.com/${esc(d.user)}">@${esc(d.user)}</a> · ${DATA.filter(r => !r.archived).length} repositories, ${DATA.filter(r => r.archived).length} archived · updated ${ago(d.generatedAt)} (${esc(d.generatedAt.replace("T", " ").replace("+00:00", " UTC"))})`;
+      `<a href="https://github.com/${esc(d.user)}">@${esc(d.user)}</a> · ${DATA.filter(r => !r.archived).length} repositories, ${DATA.filter(r => r.archived).length} archived · updated ${ago(d.generatedAt)} (${esc(d.generatedAt.replace("T", " ").replace("+00:00", " UTC"))}) · <a href="https://github.com/${esc(d.user)}/${esc(d.user)}.github.io/actions/workflows/dashboard.yml" target="_blank" rel="noopener" title="Opens GitHub: press Run workflow, then reload this page in about a minute">Rebuild ↗</a>`;
     const langs = [...new Set(DATA.map(r => r.language).filter(Boolean))].sort();
     document.getElementById("lang").insertAdjacentHTML("beforeend", langs.map(l => `<option>${esc(l)}</option>`).join(""));
     render();
