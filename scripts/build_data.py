@@ -7,6 +7,7 @@ Needs DASHBOARD_TOKEN: a fine-grained personal access token with access to
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,7 +21,7 @@ QUERY = """
 query($cursor: String) {
   viewer {
     login
-    repositories(first: 100, after: $cursor, ownerAffiliations: OWNER,
+    repositories(first: 25, after: $cursor, ownerAffiliations: OWNER,
                  orderBy: {field: PUSHED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
@@ -38,12 +39,27 @@ query($cursor: String) {
 """
 
 
+# GitHub answers 502 when a GraphQL query runs past its ~10 s limit, and
+# occasionally 503/504 under load. Pages of 25 repos stay well under the limit;
+# the retries cover the odd slow or dropped response.
+RETRY_STATUS = {502, 503, 504}
+RETRY_DELAYS = [5, 15, 30]
+
+
 def request(url, body=None):
     req = urllib.request.Request(url, data=json.dumps(body).encode() if body else None)
     req.add_header("Authorization", f"Bearer {TOKEN}")
     req.add_header("Accept", "application/vnd.github+json")
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.load(resp)
+    for delay in RETRY_DELAYS + [None]:
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.load(resp)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            transient = not isinstance(e, urllib.error.HTTPError) or e.code in RETRY_STATUS
+            if delay is None or not transient:
+                raise
+            print(f"{url}: {e}; retrying in {delay}s", file=sys.stderr)
+            time.sleep(delay)
 
 
 def graphql(variables):
@@ -60,7 +76,7 @@ def commits_since_release(login, repo, tag, branch):
     try:
         cmp = request(f"{API}/repos/{login}/{q(repo)}/compare/{q(tag)}...{q(branch)}")
         return cmp.get("ahead_by")
-    except urllib.error.HTTPError:
+    except (urllib.error.URLError, TimeoutError, ConnectionError):
         return None
 
 
